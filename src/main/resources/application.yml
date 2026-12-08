@@ -8,7 +8,10 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
+      # El esquema solo lo crean y modifican las migraciones de Flyway (RNF-04)
       ddl-auto: validate
+  flyway:
+    locations: classpath:db/migration
 
 server:
   port: ${SERVER_PORT:8080}
@@ -21,3 +24,20 @@ management:
   endpoint:
     health:
       show-details: never
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+app:
+  jwt:
+    # Clave HMAC en Base64 (mínimo 256 bits). El valor por defecto es solo para desarrollo:
+    # en cualquier otro entorno se define con la variable JWT_SECRET.
+    secret: ${JWT_SECRET:GB9qEFbkhhVSohlzcTB+v0BCG5uH27zasSRrSr3UyEH34Ijx1QpVExPNSXl/fVP5}
+    expiracion-minutos: ${JWT_EXPIRACION_MINUTOS:480}
+  admin:
+    # Administrador que se crea al arrancar si todavía no existe ninguno
+    email: ${ADMIN_EMAIL:admin@ufletsa.com.mx}
+    password: ${ADMIN_PASSWORD:Admin123!}

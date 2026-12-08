@@ -1,38 +1,28 @@
 package mx.edu.tecnm.fletes;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
- * Levanta el contexto completo contra un PostgreSQL 16 real (Testcontainers)
- * y comprueba que el health check responde UP.
+ * Levanta el contexto completo contra PostgreSQL 16, aplica las migraciones
+ * de Flyway y comprueba que el health check es público y responde UP.
  */
-@Testcontainers
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class FletesApplicationTests {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
-
-    @Autowired
-    private TestRestTemplate rest;
+class FletesApplicationTests extends AbstractIntegrationTest {
 
     @Test
-    void healthCheckRespondeUp() {
-        ResponseEntity<String> respuesta = rest.getForEntity("/actuator/health", String.class);
+    void healthCheckRespondeUp() throws Exception {
+        mvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+    }
 
-        assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(respuesta.getBody()).contains("\"status\":\"UP\"");
+    @Test
+    void documentacionOpenApiEsPublica() throws Exception {
+        mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.info.title").value("API Sistema de Gestión de Fletes - UFLETSA"));
     }
 }
