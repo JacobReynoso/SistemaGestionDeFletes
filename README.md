@@ -17,8 +17,46 @@ No es necesario instalar Maven, porque el proyecto incluye **Maven Wrapper** (`m
 docker compose up --build
 ```
 
-- API: `http://localhost:8080`
+- API: `http://localhost:8080/api/v1`
+- Documentación (Swagger UI): `http://localhost:8080/swagger-ui.html`
 - Health check: `http://localhost:8080/actuator/health`
+
+## Credenciales de prueba
+
+Al arrancar por primera vez se crea el administrador inicial:
+
+| Email | Contraseña | Rol |
+|---|---|---|
+| `admin@ufletsa.com.mx` | `Admin123!` | ADMIN |
+
+El administrador registra a los demás usuarios con `POST /api/v1/auth/registro`. Los roles disponibles son `ADMIN`, `DISPATCHER`, `CLIENTE` y `CONTADOR`.
+
+## Uso rápido
+
+```http
+POST /api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "admin@ufletsa.com.mx", "password": "Admin123!" }
+```
+
+El token devuelto se envía en cada solicitud con el encabezado `Authorization: Bearer <token>`.
+
+La colección de Postman está en `postman/SistemaGestionFletes.postman_collection.json`. Se importa en Postman y se ejecuta completa con el *Runner*.
+
+## Endpoints disponibles
+
+| Recurso | Endpoints | Roles |
+|---|---|---|
+| Auth | `POST /auth/login` · `POST /auth/registro` | Público · ADMIN |
+| Usuarios | `GET /usuarios` · `GET /usuarios/{id}` · `PUT /usuarios/{id}` | ADMIN |
+| Clientes | `GET /clientes` · `POST /clientes` · `GET /clientes/{id}` · `PUT /clientes/{id}` · `DELETE /clientes/{id}` | ADMIN, DISPATCHER |
+
+Todos los errores tienen la misma forma:
+
+```json
+{ "timestamp": "2026-12-08T18:00:00Z", "status": 409, "message": "Ya existe un cliente con el RFC ...", "path": "/api/v1/clientes" }
+```
 
 Para detener los contenedores, usa `docker compose down`. Si además quieres borrar los datos, usa `docker compose down -v`.
 
@@ -43,17 +81,21 @@ mvnw.cmd verify
 | `DB_USER` | `fletes` |
 | `DB_PASSWORD` | `fletes` |
 | `SERVER_PORT` | `8080` |
+| `JWT_SECRET` | Clave de desarrollo (en cualquier otro entorno debe cambiarse) |
+| `JWT_EXPIRACION_MINUTOS` | `480` |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@ufletsa.com.mx` / `Admin123!` |
 
 ## Estructura
 
 ```
 src/main/java/mx/edu/tecnm/fletes/
-├── config/  security/  common/
+├── config/  security/  common/  usuario/
 ├── cliente/  cotizacion/  servicio/  seguimiento/  factura/
 ├── unidad/  operador/  mantenimiento/  ruta/  tarifa/
 src/main/resources/
 ├── application.yml
-└── db/migration/
+└── db/migration/          # V1 usuarios, V2 clientes
+postman/                     # Colección de pruebas de la API
 ```
 
 Cada paquete de negocio contiene su controlador, servicio, repositorio, entidad y DTOs.

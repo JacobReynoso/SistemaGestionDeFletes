@@ -1,0 +1,11 @@
+package mx.edu.tecnm.fletes.common;
+
+/**
+ * El recurso solicitado no existe (HTTP 404).
+ */
+public class RecursoNoEncontradoException extends RuntimeException {
+
+    public RecursoNoEncontradoException(String recurso, Object id) {
+        super(recurso + " con id " + id + " no encontrado");
+    }
+}
