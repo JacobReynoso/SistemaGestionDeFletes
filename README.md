@@ -21,15 +21,38 @@ docker compose up --build
 - Documentación (Swagger UI): `http://localhost:8080/swagger-ui.html`
 - Health check: `http://localhost:8080/actuator/health`
 
+## Datos de demostración
+
+Con `docker compose up` la base de datos se carga con los datos semilla del Apéndice A de la propuesta:
+
+- 6 clientes: 3 agroindustrias, 2 comercios y 1 particular.
+- 8 unidades: 3 tractocamiones, 2 torton, 2 rabón y 1 pick-up.
+- 4 remolques y 6 operadores. Un operador tiene la licencia por vencer, para mostrar la alerta.
+- 6 rutas desde Ciudad Guzmán: Guadalajara, Manzanillo, Zamora, Colima, CDMX y Sayula.
+- Tarifas por ruta y tipo de unidad.
+- 10 fletes: 2 cotizados, 1 confirmado, 2 asignados, 2 en tránsito, 2 entregados y 1 facturado.
+
+Las fechas de los servicios se calculan a partir del día en que se levanta el sistema. Para volver a empezar con los datos originales:
+
+```bash
+docker compose down -v && docker compose up --build
+```
+
+Las pruebas automatizadas no cargan estos datos: trabajan sobre una base limpia.
+
 ## Credenciales de prueba
 
-Al arrancar por primera vez se crea el administrador inicial:
-
-| Email | Contraseña | Rol |
+| Rol | Email | Contraseña |
 |---|---|---|
-| `admin@ufletsa.com.mx` | `Admin123!` | ADMIN |
+| ADMIN | `admin@ufletsa.com.mx` | `Admin123!` |
+| DISPATCHER | `despacho@ufletsa.com.mx` | `Despacho123!` |
+| CONTADOR | `contador@ufletsa.com.mx` | `Contador123!` |
+| CLIENTE (Agrícola Zapotlán) | `compras@agricolazapotlan.mx` | `Cliente123!` |
+| OPERADOR (Ramón Ortiz) | `ramon.ortiz@ufletsa.com.mx` | `Operador123!` |
 
-El administrador registra a los demás usuarios con `POST /api/v1/auth/registro`. Los roles disponibles son `ADMIN`, `DISPATCHER`, `CLIENTE`, `CONTADOR` y `OPERADOR`. Un usuario `CLIENTE` se registra con `clienteId` y un `OPERADOR` con `operadorId`.
+El administrador se crea al arrancar si no existe ninguno; sus credenciales se cambian con `ADMIN_EMAIL` y `ADMIN_PASSWORD`. El administrador registra nuevos usuarios con `POST /api/v1/auth/registro`. Los roles disponibles son `ADMIN`, `DISPATCHER`, `CLIENTE`, `CONTADOR` y `OPERADOR`. Un usuario `CLIENTE` se registra con `clienteId` y un `OPERADOR` con `operadorId`.
+
+Consulta pública sin sesión, por ejemplo: `GET http://localhost:8080/api/v1/publico/servicios/FL-2026-004`. El año del folio es el año en curso.
 
 ## Uso rápido
 
@@ -122,10 +145,11 @@ mvnw.cmd verify
 src/main/java/mx/edu/tecnm/fletes/
 ├── config/  security/  common/  usuario/
 ├── cliente/  cotizacion/  servicio/  seguimiento/  factura/
-├── unidad/  operador/  mantenimiento/  ruta/  tarifa/
+└── unidad/  operador/  mantenimiento/  ruta/  tarifa/  reporte/
 src/main/resources/
 ├── application.yml
-└── db/migration/          # V1 usuarios … V9 cancelación y facturación
+├── db/migration/          # V1 usuarios … V9 cancelación y facturación
+└── db/seed/              # V9_1 datos semilla (solo docker compose)
 postman/                     # Colección de pruebas de la API
 ```
 
