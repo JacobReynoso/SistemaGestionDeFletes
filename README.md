@@ -65,6 +65,7 @@ La colección de Postman está en `postman/SistemaGestionFletes.postman_collecti
 | | `POST /servicios/{id}/cancelar` (con motivo; desde CONFIRMADO, ASIGNADO o INCIDENCIA) | DISPATCHER |
 | Seguimiento público | `GET /publico/servicios/{folio}` (estado e historial, sin datos personales) | Público |
 | Facturas | `POST /facturas` (servicio ENTREGADO; IVA 16 %) · `GET /facturas` · `GET /facturas/{id}` · `POST /facturas/{id}/pago` | CONTADOR |
+| Reportes | `GET /reportes/servicios?desde&hasta` · `GET /reportes/ingresos?desde&hasta` · `GET /reportes/uso-unidades?desde&hasta` (por defecto, el mes en curso) | ADMIN, CONTADOR |
 | Disponibilidad | `GET /unidades/disponibles?desde&hasta&tipo&pesoKg` | ADMIN, DISPATCHER |
 
 ### Ciclo de vida del servicio
@@ -95,6 +96,10 @@ mvnw.cmd verify
 # Linux / macOS
 ./mvnw verify
 ```
+
+### Cobertura
+
+`mvnw verify` genera el reporte de JaCoCo en `target/site/jacoco/index.html`. La compilación falla si la cobertura de líneas de las clases de servicio baja del 70 %.
 
 ## Variables de entorno
 
