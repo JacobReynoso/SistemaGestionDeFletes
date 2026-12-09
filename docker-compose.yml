@@ -28,6 +28,8 @@ services:
       DB_NAME: ${DB_NAME:-fletes}
       DB_USER: ${DB_USER:-fletes}
       DB_PASSWORD: ${DB_PASSWORD:-fletes}
+      # Migraciones del esquema + datos semilla de la demostración (Apéndice A)
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/seed
     ports:
       - "8080:8080"
 
