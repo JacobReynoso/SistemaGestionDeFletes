@@ -32,6 +32,8 @@ springdoc:
     tags-sorter: alpha
 
 app:
+  # Zona horaria de las reglas por fecha (vigencias, vencimientos, programación)
+  zona-horaria: ${ZONA_HORARIA:America/Mexico_City}
   jwt:
     # Clave HMAC en Base64 (mínimo 256 bits). El valor por defecto es solo para desarrollo:
     # en cualquier otro entorno se define con la variable JWT_SECRET.

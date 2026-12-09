@@ -3,6 +3,8 @@ package mx.edu.tecnm.fletes;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -14,6 +16,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -64,6 +67,27 @@ public abstract class AbstractIntegrationTest {
                         .content(json.writeValueAsString(Map.of("email", email, "password", "Prueba123!", "rol", rol))))
                 .andExpect(status().isCreated());
         return login(email, "Prueba123!");
+    }
+
+    /** POST con cuerpo JSON y token. */
+    protected ResultActions postJson(String url, String token, Object cuerpo) throws Exception {
+        return mvc.perform(post(url)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(cuerpo)));
+    }
+
+    /** Crea un recurso (esperando 201) y devuelve su id. */
+    protected long crear(String url, String token, Object cuerpo) throws Exception {
+        String respuesta = postJson(url, token, cuerpo)
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return json.readTree(respuesta).get("id").asLong();
+    }
+
+    /** Fecha actual en la zona horaria de la empresa (la misma que usa la aplicación). */
+    protected static LocalDate hoy() {
+        return LocalDate.now(ZoneId.of("America/Mexico_City"));
     }
 
     protected static String bearer(String token) {

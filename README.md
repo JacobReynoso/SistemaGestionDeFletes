@@ -50,7 +50,13 @@ La colección de Postman está en `postman/SistemaGestionFletes.postman_collecti
 |---|---|---|
 | Auth | `POST /auth/login` · `POST /auth/registro` | Público · ADMIN |
 | Usuarios | `GET /usuarios` · `GET /usuarios/{id}` · `PUT /usuarios/{id}` | ADMIN |
-| Clientes | `GET /clientes` · `POST /clientes` · `GET /clientes/{id}` · `PUT /clientes/{id}` · `DELETE /clientes/{id}` | ADMIN, DISPATCHER |
+| Clientes | CRUD en `/clientes` (DELETE = baja lógica) | ADMIN, DISPATCHER |
+| Unidades | CRUD en `/unidades` (filtros `tipo`, `estatus`; DELETE = baja) | ADMIN, DISPATCHER |
+| Remolques | CRUD en `/remolques` (`unidadId` asigna el remolque a un tractocamión) | ADMIN |
+| Operadores | CRUD en `/operadores` · `GET /operadores/licencias-por-vencer?dias=30` | ADMIN, DISPATCHER |
+| Mantenimientos | CRUD en `/mantenimientos` · `POST /{id}/iniciar` · `POST /{id}/completar` · `POST /{id}/cancelar` · `GET /mantenimientos/proximos?dias=15` | ADMIN |
+| Rutas | CRUD en `/rutas` (DELETE = baja lógica) | ADMIN, DISPATCHER |
+| Tarifas | CRUD en `/tarifas` · `GET /tarifas/vigente?rutaId&tipoUnidad&fecha` | ADMIN |
 
 Todos los errores tienen la misma forma:
 
@@ -83,6 +89,7 @@ mvnw.cmd verify
 | `SERVER_PORT` | `8080` |
 | `JWT_SECRET` | Clave de desarrollo (en cualquier otro entorno debe cambiarse) |
 | `JWT_EXPIRACION_MINUTOS` | `480` |
+| `ZONA_HORARIA` | `America/Mexico_City` (vigencias y vencimientos) |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@ufletsa.com.mx` / `Admin123!` |
 
 ## Estructura
@@ -94,7 +101,7 @@ src/main/java/mx/edu/tecnm/fletes/
 ├── unidad/  operador/  mantenimiento/  ruta/  tarifa/
 src/main/resources/
 ├── application.yml
-└── db/migration/          # V1 usuarios, V2 clientes
+└── db/migration/          # V1 usuarios … V6 rutas y tarifas
 postman/                     # Colección de pruebas de la API
 ```
 
