@@ -82,6 +82,30 @@ public class UnidadService {
         return repository.existsByTipoAndCapacidadKgGreaterThanEqualAndEstatusNot(tipo, pesoKg, EstatusUnidad.BAJA);
     }
 
+    /** Unidad con bloqueo de escritura, para la asignación a un servicio. */
+    @Transactional
+    public Unidad buscarParaAsignar(Long id) {
+        return repository.bloquearPorId(id).orElseThrow(() -> new RecursoNoEncontradoException("Unidad", id));
+    }
+
+    /** Al salir a ruta, la unidad y el remolque que arrastra pasan a EN_SERVICIO. */
+    @Transactional
+    public void ponerEnServicio(Unidad unidad) {
+        unidad.cambiarEstatus(EstatusUnidad.EN_SERVICIO);
+        remolqueRepository.findByUnidadId(unidad.getId()).ifPresent(r -> r.cambiarEstatus(EstatusUnidad.EN_SERVICIO));
+    }
+
+    /** Al terminar o cancelar el viaje, la unidad y su remolque vuelven a DISPONIBLE. */
+    @Transactional
+    public void liberar(Unidad unidad) {
+        if (unidad.getEstatus() == EstatusUnidad.EN_SERVICIO) {
+            unidad.cambiarEstatus(EstatusUnidad.DISPONIBLE);
+        }
+        remolqueRepository.findByUnidadId(unidad.getId())
+                .filter(r -> r.getEstatus() == EstatusUnidad.EN_SERVICIO)
+                .ifPresent(r -> r.cambiarEstatus(EstatusUnidad.DISPONIBLE));
+    }
+
     /** Uso interno de otros módulos (mantenimientos, servicios). */
     public Unidad buscar(Long id) {
         return repository.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("Unidad", id));

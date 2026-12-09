@@ -15,6 +15,8 @@ import mx.edu.tecnm.fletes.common.RecursoNoEncontradoException;
 import mx.edu.tecnm.fletes.cotizacion.Cotizacion;
 import mx.edu.tecnm.fletes.security.UsuarioActual;
 import mx.edu.tecnm.fletes.security.UsuarioActualService;
+import mx.edu.tecnm.fletes.seguimiento.SeguimientoRepository;
+import mx.edu.tecnm.fletes.seguimiento.SeguimientoResponse;
 import mx.edu.tecnm.fletes.usuario.Rol;
 
 @Service
@@ -22,11 +24,14 @@ import mx.edu.tecnm.fletes.usuario.Rol;
 public class ServicioService {
 
     private final ServicioRepository repository;
+    private final SeguimientoRepository seguimientoRepository;
     private final UsuarioActualService usuarioActualService;
     private final Clock clock;
 
-    public ServicioService(ServicioRepository repository, UsuarioActualService usuarioActualService, Clock clock) {
+    public ServicioService(ServicioRepository repository, SeguimientoRepository seguimientoRepository,
+            UsuarioActualService usuarioActualService, Clock clock) {
         this.repository = repository;
+        this.seguimientoRepository = seguimientoRepository;
         this.usuarioActualService = usuarioActualService;
         this.clock = clock;
     }
@@ -43,25 +48,42 @@ public class ServicioService {
         return repository.save(new ServicioFlete(folio, cotizacion, fechaCarga, entregaEstimada));
     }
 
+    /** El despachador ve todos; un CLIENTE solo los suyos y un OPERADOR solo los que tiene asignados. */
     public Page<ServicioResponse> listar(Long clienteId, EstadoServicio estado, Pageable pageable) {
-        return repository.buscar(clienteId, estado, pageable).map(ServicioResponse::de);
+        UsuarioActual actual = usuarioActualService.obtener();
+        Long filtroCliente = actual.es(Rol.CLIENTE) ? actual.clienteId() : clienteId;
+        Long filtroOperador = actual.es(Rol.OPERADOR) ? actual.operadorId() : null;
+        return repository.buscar(filtroCliente, filtroOperador, estado, pageable).map(ServicioResponse::de);
     }
 
-    /** Un CLIENTE solo puede consultar sus propios servicios. */
-    public ServicioResponse obtener(Long id) {
-        ServicioFlete servicio = buscar(id);
-        UsuarioActual actual = usuarioActualService.obtener();
-        if (actual.es(Rol.CLIENTE) && !servicio.getCliente().getId().equals(actual.clienteId())) {
-            throw new AccessDeniedException("El servicio no pertenece al cliente");
-        }
-        return ServicioResponse.de(servicio);
+    /** Estado del servicio con su historial de seguimiento. */
+    public ServicioDetalleResponse obtener(Long id) {
+        ServicioFlete servicio = buscarAccesible(id);
+        return new ServicioDetalleResponse(ServicioResponse.de(servicio),
+                seguimientoRepository.findByServicioIdOrderByFechaHoraAscIdAsc(id).stream()
+                        .map(SeguimientoResponse::de)
+                        .toList());
     }
 
     public ServicioResponse respuesta(ServicioFlete servicio) {
         return ServicioResponse.de(servicio);
     }
 
-    private ServicioFlete buscar(Long id) {
-        return repository.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("Servicio", id));
+    /**
+     * Busca el servicio y verifica que el usuario pueda verlo u operarlo: un CLIENTE
+     * solo los suyos y un OPERADOR solo los que conduce.
+     */
+    public ServicioFlete buscarAccesible(Long id) {
+        ServicioFlete servicio = repository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Servicio", id));
+        UsuarioActual actual = usuarioActualService.obtener();
+        if (actual.es(Rol.CLIENTE) && !servicio.getCliente().getId().equals(actual.clienteId())) {
+            throw new AccessDeniedException("El servicio no pertenece al cliente");
+        }
+        if (actual.es(Rol.OPERADOR)
+                && (servicio.getOperador() == null || !servicio.getOperador().getId().equals(actual.operadorId()))) {
+            throw new AccessDeniedException("El servicio no está asignado al operador");
+        }
+        return servicio;
     }
 }

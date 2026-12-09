@@ -76,6 +76,12 @@ public class OperadorService {
                 .toList();
     }
 
+    /** Operador con bloqueo de escritura, para la asignación a un servicio. */
+    @Transactional
+    public Operador buscarParaAsignar(Long id) {
+        return repository.bloquearPorId(id).orElseThrow(() -> new RecursoNoEncontradoException("Operador", id));
+    }
+
     /** Uso interno del módulo de servicios (asignación). */
     public Operador buscar(Long id) {
         return repository.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("Operador", id));

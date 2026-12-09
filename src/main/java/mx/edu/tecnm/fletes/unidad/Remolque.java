@@ -63,6 +63,10 @@ public class Remolque {
         this.unidad = unidad;
     }
 
+    public void cambiarEstatus(EstatusUnidad nuevo) {
+        this.estatus = nuevo;
+    }
+
     public void darDeBaja() {
         this.estatus = EstatusUnidad.BAJA;
         this.unidad = null;
