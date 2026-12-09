@@ -54,7 +54,8 @@ public class ClienteService {
         buscar(id).desactivar();
     }
 
-    private Cliente buscar(Long id) {
+    /** Uso interno de otros módulos (usuarios, cotizaciones). */
+    public Cliente buscar(Long id) {
         return repository.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("Cliente", id));
     }
 }

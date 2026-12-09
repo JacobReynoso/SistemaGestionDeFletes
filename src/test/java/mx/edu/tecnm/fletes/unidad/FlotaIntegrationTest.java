@@ -114,7 +114,12 @@ class FlotaIntegrationTest extends AbstractIntegrationTest {
         datos.put("modelo", "T680");
         datos.put("anio", 2021);
         datos.put("tipo", tipo);
-        datos.put("capacidadKg", 30000);
+        datos.put("capacidadKg", switch (tipo) {
+            case "TRACTOCAMION" -> 30000;
+            case "TORTON" -> 14000;
+            case "RABON" -> 8000;
+            default -> 3000;
+        });
         return datos;
     }
 

@@ -90,6 +90,24 @@ public abstract class AbstractIntegrationTest {
         return LocalDate.now(ZoneId.of("America/Mexico_City"));
     }
 
+    /** Registra un usuario CLIENTE ligado al cliente indicado y devuelve su token. */
+    protected String tokenCliente(long clienteId) throws Exception {
+        String email = "cliente." + sufijo() + "@correo.mx";
+        mvc.perform(post("/api/v1/auth/registro")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(tokenAdmin()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(
+                                Map.of("email", email, "password", "Prueba123!", "rol", "CLIENTE", "clienteId", clienteId))))
+                .andExpect(status().isCreated());
+        return login(email, "Prueba123!");
+    }
+
+    /** Registra un cliente empresa con RFC único y devuelve su id. */
+    protected long crearCliente(String token) throws Exception {
+        return crear("/api/v1/clientes", token, Map.of("razonSocial", "Cliente de prueba " + sufijo(),
+                "rfc", "CLP" + sufijo() + "AB1", "tipo", "EMPRESA"));
+    }
+
     protected static String bearer(String token) {
         return "Bearer " + token;
     }

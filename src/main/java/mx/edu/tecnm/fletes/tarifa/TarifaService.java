@@ -2,6 +2,7 @@ package mx.edu.tecnm.fletes.tarifa;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -47,6 +48,12 @@ public class TarifaService {
                 .findFirstByRutaIdAndTipoUnidadAndVigenteDesdeLessThanEqualOrderByVigenteDesdeDesc(rutaId, tipoUnidad, fecha)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No hay tarifa vigente para la ruta " + rutaId
                         + " y el tipo de unidad " + tipoUnidad + " al " + fecha));
+    }
+
+    /** Tarifa vigente si existe, sin lanzar excepción (selección automática del tipo de unidad). */
+    public Optional<Tarifa> buscarVigenteOpcional(Long rutaId, TipoUnidad tipoUnidad, LocalDate fecha) {
+        return repository.findFirstByRutaIdAndTipoUnidadAndVigenteDesdeLessThanEqualOrderByVigenteDesdeDesc(rutaId,
+                tipoUnidad, fecha);
     }
 
     @Transactional
