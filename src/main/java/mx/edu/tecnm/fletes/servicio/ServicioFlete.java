@@ -76,6 +76,12 @@ public class ServicioFlete {
     @Column(name = "evidencia_url", length = 500)
     private String evidenciaUrl;
 
+    @Column(name = "motivo_cancelacion", length = 300)
+    private String motivoCancelacion;
+
+    @Column(name = "fecha_cancelacion")
+    private LocalDateTime fechaCancelacion;
+
     @Column(name = "costo_total", nullable = false, precision = 12, scale = 2)
     private BigDecimal costoTotal;
 
@@ -137,6 +143,23 @@ public class ServicioFlete {
         this.estado = EstadoServicio.ENTREGADO;
     }
 
+    /**
+     * RF-13: se cancela antes de la salida (Confirmado o Asignado) o cuando una
+     * incidencia impide completar el viaje (figura 6).
+     */
+    public void cancelar(String motivo, LocalDateTime fecha) {
+        exigirEstado("cancelar", EstadoServicio.CONFIRMADO, EstadoServicio.ASIGNADO, EstadoServicio.INCIDENCIA);
+        this.motivoCancelacion = motivo;
+        this.fechaCancelacion = fecha;
+        this.estado = EstadoServicio.CANCELADO;
+    }
+
+    /** CU-12: el contador emite la factura, Entregado → Facturado. */
+    public void marcarFacturado() {
+        exigirEstado("facturar", EstadoServicio.ENTREGADO);
+        this.estado = EstadoServicio.FACTURADO;
+    }
+
     private void exigirEstado(String accion, EstadoServicio... permitidos) {
         if (!Set.of(permitidos).contains(estado)) {
             throw new ReglaNegocioException("No se puede " + accion + " el servicio " + folio + " en estado " + estado);
@@ -156,6 +179,8 @@ public class ServicioFlete {
     public String getRecibidoPor() { return recibidoPor; }
     public String getObservacionesEntrega() { return observacionesEntrega; }
     public String getEvidenciaUrl() { return evidenciaUrl; }
+    public String getMotivoCancelacion() { return motivoCancelacion; }
+    public LocalDateTime getFechaCancelacion() { return fechaCancelacion; }
     public BigDecimal getCostoTotal() { return costoTotal; }
     public LocalDateTime getCreadoEn() { return creadoEn; }
 }

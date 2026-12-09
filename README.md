@@ -59,18 +59,23 @@ La colección de Postman está en `postman/SistemaGestionFletes.postman_collecti
 | Tarifas | CRUD en `/tarifas` · `GET /tarifas/vigente?rutaId&tipoUnidad&fecha` | ADMIN |
 | Cotizaciones | `POST /cotizaciones` · `GET /cotizaciones` · `GET /cotizaciones/{id}` · `POST /{id}/cancelar` | CLIENTE (solo las suyas), DISPATCHER |
 | | `POST /cotizaciones/{id}/confirmar` (crea el servicio) | DISPATCHER |
-| Servicios | `GET /servicios` · `GET /servicios/{id}` (estado + historial) · `GET /{id}/seguimiento` | DISPATCHER; CLIENTE los suyos; OPERADOR los asignados |
+| Servicios | `GET /servicios` · `GET /servicios/{id}` (estado + historial) · `GET /{id}/seguimiento` | DISPATCHER; CLIENTE los suyos; OPERADOR los asignados; CONTADOR consulta |
 | | `POST /servicios` (desde una cotización) · `POST /servicios/{id}/asignar` | DISPATCHER |
 | | `POST /{id}/seguimiento` (SALIDA, EN_RUTA, LLEGADA, INCIDENCIA, REANUDACION) · `POST /{id}/entregar` | DISPATCHER, OPERADOR asignado |
+| | `POST /servicios/{id}/cancelar` (con motivo; desde CONFIRMADO, ASIGNADO o INCIDENCIA) | DISPATCHER |
+| Seguimiento público | `GET /publico/servicios/{folio}` (estado e historial, sin datos personales) | Público |
+| Facturas | `POST /facturas` (servicio ENTREGADO; IVA 16 %) · `GET /facturas` · `GET /facturas/{id}` · `POST /facturas/{id}/pago` | CONTADOR |
 | Disponibilidad | `GET /unidades/disponibles?desde&hasta&tipo&pesoKg` | ADMIN, DISPATCHER |
 
 ### Ciclo de vida del servicio
 
-`CONFIRMADO → ASIGNADO → EN_TRANSITO ⇄ INCIDENCIA → ENTREGADO`. El evento SALIDA inicia el viaje, INCIDENCIA lo detiene y REANUDACION lo retoma. Al asignar, se valida que la unidad sea del tipo cotizado, tenga capacidad, no esté en taller ni tenga mantenimiento programado en esas fechas, y que ni la unidad ni el operador tengan otro servicio que se cruce. También se valida que la licencia del operador siga vigente al terminar el viaje.
+`CONFIRMADO → ASIGNADO → EN_TRANSITO ⇄ INCIDENCIA → ENTREGADO → FACTURADO`, y `CANCELADO` desde CONFIRMADO, ASIGNADO o INCIDENCIA. El evento SALIDA inicia el viaje, INCIDENCIA lo detiene y REANUDACION lo retoma. Al asignar, se valida que la unidad sea del tipo cotizado, tenga capacidad, no esté en taller ni tenga mantenimiento programado en esas fechas, y que ni la unidad ni el operador tengan otro servicio que se cruce. También se valida que la licencia del operador siga vigente al terminar el viaje.
 
 ### Cálculo de la cotización
 
 `monto = precio base + precio por km × distancia de la ruta`, con la tarifa vigente de la ruta. Si la solicitud no indica `tipoUnidad`, se elige el tipo más pequeño (PICKUP → RABON → TORTON → TRACTOCAMION) que tenga, a la vez, una unidad activa con capacidad para el peso y una tarifa vigente en la ruta.
+
+La factura registra subtotal, IVA y total con un folio fiscal (UUID) generado por el sistema; el timbrado CFDI ante el SAT queda fuera del alcance, como indica la propuesta.
 
 Todos los errores tienen la misma forma:
 
@@ -115,7 +120,7 @@ src/main/java/mx/edu/tecnm/fletes/
 ├── unidad/  operador/  mantenimiento/  ruta/  tarifa/
 src/main/resources/
 ├── application.yml
-└── db/migration/          # V1 usuarios … V8 operación y seguimiento
+└── db/migration/          # V1 usuarios … V9 cancelación y facturación
 postman/                     # Colección de pruebas de la API
 ```
 

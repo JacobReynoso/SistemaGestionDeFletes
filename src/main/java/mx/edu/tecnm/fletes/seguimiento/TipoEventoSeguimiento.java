@@ -3,7 +3,7 @@ package mx.edu.tecnm.fletes.seguimiento;
 /**
  * Eventos de seguimiento (RF-10: salida, en ruta, llegada, incidencia; RF-14:
  * reanudación). SALIDA inicia el viaje, INCIDENCIA lo detiene y REANUDACION lo
- * retoma. ENTREGA solo la registra el sistema al confirmar la entrega (RF-11).
+ * retoma. ENTREGA y CANCELACION solo las registra el sistema (RF-11, RF-13).
  */
 public enum TipoEventoSeguimiento {
     SALIDA,
@@ -11,5 +11,7 @@ public enum TipoEventoSeguimiento {
     LLEGADA,
     INCIDENCIA,
     REANUDACION,
-    ENTREGA
+    ENTREGA,
+    /** Lo registra el sistema al cancelar el servicio (RF-13). */
+    CANCELACION
 }
