@@ -50,6 +50,14 @@ public class RutaService {
         buscar(id).desactivar();
     }
 
+    /** Ruta activa entre dos ciudades (sin distinguir mayúsculas), para cotizar. */
+    public Ruta buscarActiva(String origen, String destino) {
+        return repository.findByOrigenIgnoreCaseAndDestinoIgnoreCase(origen.trim(), destino.trim())
+                .filter(Ruta::isActivo)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe una ruta activa de " + origen.trim()
+                        + " a " + destino.trim()));
+    }
+
     /** Uso interno de tarifas y cotizaciones. */
     public Ruta buscar(Long id) {
         return repository.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("Ruta", id));

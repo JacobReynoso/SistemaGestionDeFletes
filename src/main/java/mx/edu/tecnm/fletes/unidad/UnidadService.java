@@ -1,5 +1,7 @@
 package mx.edu.tecnm.fletes.unidad;
 
+import java.math.BigDecimal;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -73,6 +75,11 @@ public class UnidadService {
         }
         remolqueRepository.findByUnidadId(id).ifPresent(r -> r.asignarA(null));
         unidad.cambiarEstatus(EstatusUnidad.BAJA);
+    }
+
+    /** La flota tiene al menos una unidad activa de ese tipo capaz de llevar el peso indicado. */
+    public boolean hayCapacidad(TipoUnidad tipo, BigDecimal pesoKg) {
+        return repository.existsByTipoAndCapacidadKgGreaterThanEqualAndEstatusNot(tipo, pesoKg, EstatusUnidad.BAJA);
     }
 
     /** Uso interno de otros módulos (mantenimientos, servicios). */

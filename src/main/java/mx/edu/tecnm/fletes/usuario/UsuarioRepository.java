@@ -11,4 +11,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     boolean existsByEmail(String email);
 
     boolean existsByRol(Rol rol);
+
+    boolean existsByOperadorIdAndIdNot(Long operadorId, Long id);
 }

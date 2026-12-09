@@ -29,7 +29,7 @@ Al arrancar por primera vez se crea el administrador inicial:
 |---|---|---|
 | `admin@ufletsa.com.mx` | `Admin123!` | ADMIN |
 
-El administrador registra a los demás usuarios con `POST /api/v1/auth/registro`. Los roles disponibles son `ADMIN`, `DISPATCHER`, `CLIENTE` y `CONTADOR`.
+El administrador registra a los demás usuarios con `POST /api/v1/auth/registro`. Los roles disponibles son `ADMIN`, `DISPATCHER`, `CLIENTE`, `CONTADOR` y `OPERADOR`. Un usuario `CLIENTE` se registra con `clienteId` y un `OPERADOR` con `operadorId`.
 
 ## Uso rápido
 
@@ -57,6 +57,13 @@ La colección de Postman está en `postman/SistemaGestionFletes.postman_collecti
 | Mantenimientos | CRUD en `/mantenimientos` · `POST /{id}/iniciar` · `POST /{id}/completar` · `POST /{id}/cancelar` · `GET /mantenimientos/proximos?dias=15` | ADMIN |
 | Rutas | CRUD en `/rutas` (DELETE = baja lógica) | ADMIN, DISPATCHER |
 | Tarifas | CRUD en `/tarifas` · `GET /tarifas/vigente?rutaId&tipoUnidad&fecha` | ADMIN |
+| Cotizaciones | `POST /cotizaciones` · `GET /cotizaciones` · `GET /cotizaciones/{id}` · `POST /{id}/cancelar` | CLIENTE (solo las suyas), DISPATCHER |
+| | `POST /cotizaciones/{id}/confirmar` (crea el servicio) | DISPATCHER |
+| Servicios | `GET /servicios` · `GET /servicios/{id}` | DISPATCHER (CLIENTE consulta los suyos) |
+
+### Cálculo de la cotización
+
+`monto = precio base + precio por km × distancia de la ruta`, con la tarifa vigente de la ruta. Si la solicitud no indica `tipoUnidad`, se elige el tipo más pequeño (PICKUP → RABON → TORTON → TRACTOCAMION) que tenga, a la vez, una unidad activa con capacidad para el peso y una tarifa vigente en la ruta.
 
 Todos los errores tienen la misma forma:
 
@@ -101,7 +108,7 @@ src/main/java/mx/edu/tecnm/fletes/
 ├── unidad/  operador/  mantenimiento/  ruta/  tarifa/
 src/main/resources/
 ├── application.yml
-└── db/migration/          # V1 usuarios … V6 rutas y tarifas
+└── db/migration/          # V1 usuarios … V7 cotizaciones y servicios
 postman/                     # Colección de pruebas de la API
 ```
 

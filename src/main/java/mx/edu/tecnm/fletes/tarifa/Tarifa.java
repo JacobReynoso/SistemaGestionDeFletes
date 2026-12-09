@@ -1,6 +1,7 @@
 package mx.edu.tecnm.fletes.tarifa;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 
 import jakarta.persistence.Column;
@@ -62,6 +63,11 @@ public class Tarifa {
         this.precioPorKm = precioPorKm;
         this.precioBase = precioBase;
         this.vigenteDesde = vigenteDesde;
+    }
+
+    /** Monto del flete con esta tarifa (RF-06): precio base + precio por km × distancia. */
+    public BigDecimal calcular(BigDecimal distanciaKm) {
+        return precioBase.add(precioPorKm.multiply(distanciaKm)).setScale(2, RoundingMode.HALF_UP);
     }
 
     public Long getId() { return id; }
