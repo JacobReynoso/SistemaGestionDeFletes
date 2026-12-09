@@ -1,6 +1,7 @@
 package mx.edu.tecnm.fletes.mantenimiento;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -16,6 +17,9 @@ public interface MantenimientoRepository extends JpaRepository<Mantenimiento, Lo
     @EntityGraph(attributePaths = "unidad")
     List<Mantenimiento> findByEstadoAndFechaProgramadaLessThanEqualOrderByFechaProgramadaAsc(
             EstadoMantenimiento estado, LocalDate limite);
+
+    boolean existsByUnidadIdAndEstadoInAndFechaProgramadaBetween(Long unidadId,
+            Collection<EstadoMantenimiento> estados, LocalDate desde, LocalDate hasta);
 
     boolean existsByUnidadIdAndEstadoAndIdNot(Long unidadId, EstadoMantenimiento estado, Long id);
 }

@@ -59,7 +59,14 @@ La colección de Postman está en `postman/SistemaGestionFletes.postman_collecti
 | Tarifas | CRUD en `/tarifas` · `GET /tarifas/vigente?rutaId&tipoUnidad&fecha` | ADMIN |
 | Cotizaciones | `POST /cotizaciones` · `GET /cotizaciones` · `GET /cotizaciones/{id}` · `POST /{id}/cancelar` | CLIENTE (solo las suyas), DISPATCHER |
 | | `POST /cotizaciones/{id}/confirmar` (crea el servicio) | DISPATCHER |
-| Servicios | `GET /servicios` · `GET /servicios/{id}` | DISPATCHER (CLIENTE consulta los suyos) |
+| Servicios | `GET /servicios` · `GET /servicios/{id}` (estado + historial) · `GET /{id}/seguimiento` | DISPATCHER; CLIENTE los suyos; OPERADOR los asignados |
+| | `POST /servicios` (desde una cotización) · `POST /servicios/{id}/asignar` | DISPATCHER |
+| | `POST /{id}/seguimiento` (SALIDA, EN_RUTA, LLEGADA, INCIDENCIA, REANUDACION) · `POST /{id}/entregar` | DISPATCHER, OPERADOR asignado |
+| Disponibilidad | `GET /unidades/disponibles?desde&hasta&tipo&pesoKg` | ADMIN, DISPATCHER |
+
+### Ciclo de vida del servicio
+
+`CONFIRMADO → ASIGNADO → EN_TRANSITO ⇄ INCIDENCIA → ENTREGADO`. El evento SALIDA inicia el viaje, INCIDENCIA lo detiene y REANUDACION lo retoma. Al asignar, se valida que la unidad sea del tipo cotizado, tenga capacidad, no esté en taller ni tenga mantenimiento programado en esas fechas, y que ni la unidad ni el operador tengan otro servicio que se cruce. También se valida que la licencia del operador siga vigente al terminar el viaje.
 
 ### Cálculo de la cotización
 
@@ -108,7 +115,7 @@ src/main/java/mx/edu/tecnm/fletes/
 ├── unidad/  operador/  mantenimiento/  ruta/  tarifa/
 src/main/resources/
 ├── application.yml
-└── db/migration/          # V1 usuarios … V7 cotizaciones y servicios
+└── db/migration/          # V1 usuarios … V8 operación y seguimiento
 postman/                     # Colección de pruebas de la API
 ```
 

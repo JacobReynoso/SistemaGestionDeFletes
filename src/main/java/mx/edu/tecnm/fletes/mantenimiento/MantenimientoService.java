@@ -58,6 +58,12 @@ public class MantenimientoService {
                 .toList();
     }
 
+    /** ¿La unidad tiene un mantenimiento programado o en proceso entre esas fechas? */
+    public boolean hayMantenimientoEntre(Long unidadId, LocalDate desde, LocalDate hasta) {
+        return repository.existsByUnidadIdAndEstadoInAndFechaProgramadaBetween(unidadId,
+                List.of(EstadoMantenimiento.PROGRAMADO, EstadoMantenimiento.EN_PROCESO), desde, hasta);
+    }
+
     @Transactional
     public MantenimientoResponse programar(MantenimientoRequest req) {
         Unidad unidad = unidadService.buscar(req.unidadId());
