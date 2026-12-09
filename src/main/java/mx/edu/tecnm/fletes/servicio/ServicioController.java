@@ -31,7 +31,7 @@ import mx.edu.tecnm.fletes.seguimiento.SeguimientoResponse;
 @RestController
 @RequestMapping("/api/v1/servicios")
 @PreAuthorize("hasRole('DISPATCHER')")
-@Tag(name = "Servicios", description = "Operación de los servicios de flete (RF-08 a RF-11, RF-14)")
+@Tag(name = "Servicios", description = "Operación de los servicios de flete (RF-08 a RF-11, RF-13, RF-14)")
 public class ServicioController {
 
     private final ServicioService service;
@@ -46,8 +46,8 @@ public class ServicioController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('DISPATCHER', 'CLIENTE', 'OPERADOR')")
-    @Operation(summary = "Listar servicios (paginado); el cliente ve los suyos y el operador los asignados")
+    @PreAuthorize("hasAnyRole('DISPATCHER', 'CLIENTE', 'OPERADOR', 'CONTADOR')")
+    @Operation(summary = "Listar servicios (paginado); el cliente ve los suyos, el operador los asignados y el contador consulta los entregados para facturar")
     public Page<ServicioResponse> listar(@RequestParam(required = false) Long clienteId,
             @RequestParam(required = false) EstadoServicio estado,
             @PageableDefault(size = 20, sort = "id") Pageable pageable) {
@@ -63,7 +63,7 @@ public class ServicioController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('DISPATCHER', 'CLIENTE', 'OPERADOR')")
+    @PreAuthorize("hasAnyRole('DISPATCHER', 'CLIENTE', 'OPERADOR', 'CONTADOR')")
     @Operation(summary = "Estado del servicio con su historial de seguimiento")
     public ServicioDetalleResponse obtener(@PathVariable Long id) {
         return service.obtener(id);
@@ -96,5 +96,11 @@ public class ServicioController {
     @Operation(summary = "Confirmar la entrega con evidencia; la unidad vuelve a DISPONIBLE")
     public ServicioResponse entregar(@PathVariable Long id, @Valid @RequestBody EntregaRequest req) {
         return operacion.entregar(id, req);
+    }
+
+    @PostMapping("/{id}/cancelar")
+    @Operation(summary = "Cancelar el servicio antes de la salida o por una incidencia; libera unidad y operador")
+    public ServicioResponse cancelar(@PathVariable Long id, @Valid @RequestBody CancelacionRequest req) {
+        return operacion.cancelar(id, req);
     }
 }

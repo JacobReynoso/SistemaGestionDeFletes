@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -76,6 +77,9 @@ public interface ServicioRepository extends JpaRepository<ServicioFlete, Long> {
     List<Unidad> unidadesDisponibles(@Param("tipo") TipoUnidad tipo, @Param("pesoKg") BigDecimal pesoKg,
             @Param("estados") Collection<EstadoServicio> estados, @Param("inicio") LocalDateTime inicio,
             @Param("fin") LocalDateTime fin, @Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
+
+    @EntityGraph(attributePaths = {"cotizacion", "cotizacion.ruta"})
+    Optional<ServicioFlete> findByFolio(String folio);
 
     @Query(value = "select nextval('servicio_folio_seq')", nativeQuery = true)
     long siguienteFolio();

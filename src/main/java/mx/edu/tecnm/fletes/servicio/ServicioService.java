@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -63,6 +64,19 @@ public class ServicioService {
                 seguimientoRepository.findByServicioIdOrderByFechaHoraAscIdAsc(id).stream()
                         .map(SeguimientoResponse::de)
                         .toList());
+    }
+
+    /** RF-12: estado del flete por su folio, sin iniciar sesión. */
+    public ConsultaPublicaResponse consultaPublica(String folio) {
+        ServicioFlete s = repository.findByFolio(folio.trim().toUpperCase())
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe un servicio con el folio " + folio));
+        List<ConsultaPublicaResponse.Evento> historial = seguimientoRepository
+                .findByServicioIdOrderByFechaHoraAscIdAsc(s.getId()).stream()
+                .map(e -> new ConsultaPublicaResponse.Evento(e.getEvento(), e.getFechaHora(), e.getUbicacion()))
+                .toList();
+        return new ConsultaPublicaResponse(s.getFolio(), s.getEstado(), s.getCotizacion().getRuta().getOrigen(),
+                s.getCotizacion().getRuta().getDestino(), s.getFechaCarga(), s.getFechaEntregaEstimada(),
+                s.getFechaEntregaReal(), historial);
     }
 
     public ServicioResponse respuesta(ServicioFlete servicio) {

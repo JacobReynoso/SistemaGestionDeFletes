@@ -4,6 +4,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
@@ -106,6 +108,61 @@ public abstract class AbstractIntegrationTest {
     protected long crearCliente(String token) throws Exception {
         return crear("/api/v1/clientes", token, Map.of("razonSocial", "Cliente de prueba " + sufijo(),
                 "rfc", "CLP" + sufijo() + "AB1", "tipo", "EMPRESA"));
+    }
+
+    /**
+     * Escenario operativo: cliente, ruta de 140 km (2.5 h) con tarifa TORTON
+     * (1,450 + 20/km = 4,250.00), un torton de 12 t y un operador con licencia vigente.
+     */
+    protected record Escenario(String despachador, long clienteId, String destino, long unidadId, long operadorId) {
+    }
+
+    protected Escenario escenario() throws Exception {
+        String admin = tokenAdmin();
+        String despachador = tokenConRol("DISPATCHER");
+        long clienteId = crearCliente(admin);
+        String destino = "Destino " + sufijo();
+        long rutaId = crear("/api/v1/rutas", admin, Map.of("origen", "Ciudad Guzmán, Jal.", "destino", destino,
+                "distanciaKm", 140, "tiempoEstimadoHoras", 2.5));
+        crear("/api/v1/tarifas", admin, Map.of("rutaId", rutaId, "tipoUnidad", "TORTON", "precioPorKm", "20.00",
+                "precioBase", "1450.00", "vigenteDesde", hoy().minusDays(1).toString()));
+        long unidadId = crear("/api/v1/unidades", admin, Map.of("numEconomico", "E-" + sufijo(),
+                "placas", "ESC" + sufijo(), "marca", "International", "modelo", "MV607", "anio", 2021,
+                "tipo", "TORTON", "capacidadKg", 12000));
+        long operadorId = crear("/api/v1/operadores", admin, Map.of("nombre", "Operador " + sufijo(),
+                "licenciaNumero", "LE" + sufijo(), "licenciaTipo", "C",
+                "licenciaVigencia", hoy().plusYears(1).toString()));
+        return new Escenario(despachador, clienteId, destino, unidadId, operadorId);
+    }
+
+    /** Servicio CONFIRMADO con carga dentro de {@code dias} días a las 08:00; devuelve su id. */
+    protected long servicioConfirmado(Escenario e, int dias) throws Exception {
+        long cotizacion = crear("/api/v1/cotizaciones", e.despachador(), Map.of("clienteId", e.clienteId(),
+                "origen", "Ciudad Guzmán, Jal.", "destino", e.destino(), "pesoKg", 8500, "tipoCarga", "AGRICOLA"));
+        LocalDateTime carga = LocalDateTime.of(hoy().plusDays(dias), LocalTime.of(8, 0));
+        String respuesta = postJson("/api/v1/cotizaciones/" + cotizacion + "/confirmar", e.despachador(),
+                        Map.of("fechaCarga", carga.toString()))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return json.readTree(respuesta).get("id").asLong();
+    }
+
+    protected void asignarYSalir(Escenario e, long servicio) throws Exception {
+        postJson("/api/v1/servicios/" + servicio + "/asignar", e.despachador(),
+                Map.of("unidadId", e.unidadId(), "operadorId", e.operadorId()))
+                .andExpect(status().isOk());
+        postJson("/api/v1/servicios/" + servicio + "/seguimiento", e.despachador(),
+                Map.of("evento", "SALIDA", "ubicacion", "Ciudad Guzmán, Jal."))
+                .andExpect(status().isCreated());
+    }
+
+    /** Servicio que recorre todo el flujo hasta ENTREGADO; devuelve su id. */
+    protected long servicioEntregado(Escenario e, int dias) throws Exception {
+        long servicio = servicioConfirmado(e, dias);
+        asignarYSalir(e, servicio);
+        postJson("/api/v1/servicios/" + servicio + "/entregar", e.despachador(), Map.of("recibidoPor", "Andrea López"))
+                .andExpect(status().isOk());
+        return servicio;
     }
 
     protected static String bearer(String token) {

@@ -126,8 +126,8 @@ public class OperacionServicioService {
                 servicio.registrarIncidencia();
             }
             case REANUDACION -> servicio.reanudar();
-            default -> throw new SolicitudInvalidaException(
-                    "El evento ENTREGA se registra al confirmar la entrega con POST /servicios/{id}/entregar");
+            default -> throw new SolicitudInvalidaException("El evento " + req.evento()
+                    + " lo registra el sistema al entregar o cancelar el servicio");
         }
         Seguimiento seguimiento = registrar(servicio, req.evento(), req.ubicacion().trim(), req.latitud(),
                 req.longitud(), req.descripcion());
@@ -163,6 +163,26 @@ public class OperacionServicioService {
                 : req.ubicacion().trim();
         registrar(servicio, TipoEventoSeguimiento.ENTREGA, ubicacion, null, null,
                 "Entregado a " + req.recibidoPor().trim());
+        return ServicioResponse.de(servicio);
+    }
+
+    /**
+     * RF-13: cancela el servicio con un motivo, libera la unidad (y su remolque)
+     * si estaba en ruta y registra la CANCELACION en la bitácora. El operador queda
+     * libre porque un servicio CANCELADO ya no ocupa recursos.
+     */
+    public ServicioResponse cancelar(Long servicioId, CancelacionRequest req) {
+        ServicioFlete servicio = servicioService.buscarAccesible(servicioId);
+        String motivo = req.motivo().trim();
+        servicio.cancelar(motivo, LocalDateTime.now(clock));
+        if (servicio.getUnidad() != null) {
+            unidadService.liberar(servicio.getUnidad());
+        }
+        List<Seguimiento> historial = seguimientoRepository.findByServicioIdOrderByFechaHoraAscIdAsc(servicioId);
+        String ubicacion = historial.isEmpty()
+                ? servicio.getCotizacion().getRuta().getOrigen()
+                : historial.get(historial.size() - 1).getUbicacion();
+        registrar(servicio, TipoEventoSeguimiento.CANCELACION, ubicacion, null, null, motivo);
         return ServicioResponse.de(servicio);
     }
 

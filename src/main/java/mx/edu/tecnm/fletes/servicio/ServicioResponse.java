@@ -32,6 +32,7 @@ public record ServicioResponse(
         String recibidoPor,
         String observacionesEntrega,
         String evidenciaUrl,
+        String motivoCancelacion,
         BigDecimal costoTotal) {
 
     public static ServicioResponse de(ServicioFlete s) {
@@ -43,6 +44,6 @@ public record ServicioResponse(
                 c.getTipoCarga(), c.getPesoKg(), s.getEstado(), s.getFechaCarga(), s.getFechaEntregaEstimada(),
                 s.getFechaEntregaReal(), u == null ? null : u.getId(), u == null ? null : u.getNumEconomico(),
                 o == null ? null : o.getId(), o == null ? null : o.getNombre(), s.getRecibidoPor(),
-                s.getObservacionesEntrega(), s.getEvidenciaUrl(), s.getCostoTotal());
+                s.getObservacionesEntrega(), s.getEvidenciaUrl(), s.getMotivoCancelacion(), s.getCostoTotal());
     }
 }
